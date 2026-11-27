@@ -1,5 +1,11 @@
 import { api } from "../../../library/axios";
 import { API_ENDPOINTS } from "../../../common/ApiEndpoints";
+import {
+  NotificationPaginationParams,
+  PaginatedNotificationsData,
+  NotificationApiResponse,
+  normalizeNotification,
+} from "../models/operations";
 
 export interface UnreadCountApiResponse {
   data?: {
@@ -13,6 +19,53 @@ export interface UnreadCountApiResponse {
 }
 
 export const notificationService = {
+  /**
+   * Lấy danh sách thông báo có phân trang từ API Backend
+   * Endpoint: GET /api/v1/notifications?page=1&pagesize=10
+   * Response mẫu: { data: { totalCount: 44, unreadCount: 44, items: [...] }, isSuccess: true, ... }
+   */
+  async getNotifications(
+    params?: NotificationPaginationParams
+  ): Promise<PaginatedNotificationsData> {
+    try {
+      const response = await api.get<NotificationApiResponse>(
+        API_ENDPOINTS.NOTIFICATIONS.BASE,
+        {
+          params: {
+            page: params?.page ?? 1,
+            pagesize: params?.pagesize ?? 10,
+            ...(params?.type ? { type: params.type } : {}),
+            ...(params?.isRead !== undefined ? { isRead: params.isRead } : {}),
+            ...(params?.search ? { search: params.search } : {}),
+          },
+        }
+      );
+
+      const res = response.data;
+      if (res && res.data && Array.isArray(res.data.items)) {
+        return {
+          totalCount: res.data.totalCount ?? res.data.items.length,
+          unreadCount: res.data.unreadCount ?? 0,
+          items: res.data.items.map(normalizeNotification),
+        };
+      }
+
+      // Cấu trúc fallback nếu backend trả về dạng khác
+      if (Array.isArray(res)) {
+        return {
+          totalCount: res.length,
+          unreadCount: res.filter((n: any) => !n.isRead && !n.is_read).length,
+          items: res.map(normalizeNotification),
+        };
+      }
+
+      return { totalCount: 0, unreadCount: 0, items: [] };
+    } catch (error) {
+      console.warn("Lỗi khi tải danh sách thông báo từ API (sử dụng fallback):", error);
+      throw error;
+    }
+  },
+
   /**
    * Lấy số lượng thông báo chưa đọc từ API Backend
    * Endpoint: GET /api/v1/notifications/unread-count

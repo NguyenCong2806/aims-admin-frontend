@@ -1,7 +1,12 @@
 import { useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router";
 import { Dropdown } from "../ui/dropdown/Dropdown";
-import { useNotificationUnreadCount } from "../../modules/Operations";
+import {
+  useNotificationUnreadCount,
+  useNotificationsQuery,
+  formatRelativeTime,
+  SystemNotification,
+} from "../../modules/Operations";
 
 export interface NotificationItem {
   id: string;
@@ -70,30 +75,64 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 export default function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "unread" | "alert">("all");
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [readOverrides, setReadOverrides] = useState<Record<string | number, boolean>>({});
+  const [hasMarkedAllRead, setHasMarkedAllRead] = useState(false);
   const navigate = useNavigate();
 
-  const localUnreadCount = useMemo(() => {
-    return notifications.filter((n) => !n.isRead).length;
-  }, [notifications]);
+  // Gọi API phân trang lấy 10 thông báo mới nhất (GET /api/v1/notifications?page=1&pagesize=10)
+  const { data: apiData } = useNotificationsQuery({ page: 1, pagesize: 10 });
 
-  // Lấy dữ liệu unread-count thời gian thực từ API (GET /api/v1/notifications/unread-count)
-  const { data: apiUnreadCount } = useNotificationUnreadCount({ fallbackCount: localUnreadCount });
-  const [hasMarkedAllRead, setHasMarkedAllRead] = useState(false);
+  // Lấy unread-count thời gian thực từ API (GET /api/v1/notifications/unread-count)
+  const { data: apiUnreadCount } = useNotificationUnreadCount();
 
-  // Hiển thị unreadCount từ API backend (ví dụ: 44), hoặc fallback từ local
-  const unreadCount = hasMarkedAllRead
-    ? 0
-    : typeof apiUnreadCount === "number" && apiUnreadCount >= 0
-    ? apiUnreadCount
-    : localUnreadCount;
+  // Chuyển đổi dữ liệu từ API hoặc fallback
+  const notifications: NotificationItem[] = useMemo(() => {
+    if (apiData?.items && apiData.items.length > 0) {
+      return apiData.items.map((item: SystemNotification) => {
+        const idKey = String(item.id);
+        const isRead = hasMarkedAllRead
+          ? true
+          : readOverrides[idKey] !== undefined
+          ? readOverrides[idKey]
+          : (item.isRead ?? item.is_read ?? false);
+
+        return {
+          id: idKey,
+          title: item.title,
+          message: item.content || "",
+          timestamp: formatRelativeTime(item.createdAt || item.created_at),
+          type: item.type as NotificationItem["type"],
+          link: item.actionUrl || item.action_url || "/giam-sat-may-tram",
+          isRead,
+          priority: item.type === "disk" || item.type === "ram" ? "urgent" : "normal",
+        };
+      });
+    }
+
+    return INITIAL_NOTIFICATIONS.map((item) => {
+      const isRead = hasMarkedAllRead
+        ? true
+        : readOverrides[item.id] !== undefined
+        ? readOverrides[item.id]
+        : item.isRead;
+      return { ...item, isRead };
+    });
+  }, [apiData?.items, readOverrides, hasMarkedAllRead]);
+
+  // Tính số lượng chưa đọc (ưu tiên unreadCount từ API, ví dụ 44)
+  const unreadCount = useMemo(() => {
+    if (hasMarkedAllRead) return 0;
+    const baseCount = apiData?.unreadCount ?? apiUnreadCount ?? notifications.filter((n) => !n.isRead).length;
+    const locallyReadCount = Object.values(readOverrides).filter((v) => v === true).length;
+    return Math.max(0, baseCount - locallyReadCount);
+  }, [hasMarkedAllRead, apiData?.unreadCount, apiUnreadCount, notifications, readOverrides]);
 
   const filteredNotifications = useMemo(() => {
     switch (activeTab) {
       case "unread":
         return notifications.filter((n) => !n.isRead);
       case "alert":
-        return notifications.filter((n) => n.type === "alert" || n.priority === "urgent");
+        return notifications.filter((n) => n.type === "alert" || n.type === "disk" || n.type === "ram" || n.priority === "urgent");
       case "all":
       default:
         return notifications;
@@ -112,15 +151,11 @@ export default function NotificationDropdown() {
   const handleMarkAllAsRead = (e: React.MouseEvent) => {
     e.stopPropagation();
     setHasMarkedAllRead(true);
-    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
   };
 
   // Xử lý khi click vào 1 thông báo
   const handleNotificationClick = (item: NotificationItem) => {
-    // Đánh dấu đã đọc
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
-    );
+    setReadOverrides((prev) => ({ ...prev, [item.id]: true }));
     closeDropdown();
     if (item.link) {
       navigate(item.link);
@@ -130,9 +165,12 @@ export default function NotificationDropdown() {
   // Toggle đọc/chưa đọc từng thông báo
   const handleToggleRead = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, isRead: !n.isRead } : n))
-    );
+    const currentItem = notifications.find((n) => n.id === id);
+    const currentStatus = currentItem?.isRead ?? false;
+    setReadOverrides((prev) => ({
+      ...prev,
+      [id]: !currentStatus,
+    }));
   };
 
   // Render Icon theo loại thông báo
