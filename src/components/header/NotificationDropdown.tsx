@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router";
 import { Dropdown } from "../ui/dropdown/Dropdown";
+import { useNotificationUnreadCount } from "../../modules/Operations";
 
 export interface NotificationItem {
   id: string;
@@ -72,9 +73,20 @@ export default function NotificationDropdown() {
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const navigate = useNavigate();
 
-  const unreadCount = useMemo(() => {
+  const localUnreadCount = useMemo(() => {
     return notifications.filter((n) => !n.isRead).length;
   }, [notifications]);
+
+  // Lấy dữ liệu unread-count thời gian thực từ API (GET /api/v1/notifications/unread-count)
+  const { data: apiUnreadCount } = useNotificationUnreadCount({ fallbackCount: localUnreadCount });
+  const [hasMarkedAllRead, setHasMarkedAllRead] = useState(false);
+
+  // Hiển thị unreadCount từ API backend (ví dụ: 44), hoặc fallback từ local
+  const unreadCount = hasMarkedAllRead
+    ? 0
+    : typeof apiUnreadCount === "number" && apiUnreadCount >= 0
+    ? apiUnreadCount
+    : localUnreadCount;
 
   const filteredNotifications = useMemo(() => {
     switch (activeTab) {
@@ -99,6 +111,7 @@ export default function NotificationDropdown() {
   // Đánh dấu tất cả là đã đọc
   const handleMarkAllAsRead = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setHasMarkedAllRead(true);
     setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
   };
 
@@ -199,7 +212,7 @@ export default function NotificationDropdown() {
         {/* Badge số đếm chưa đọc */}
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-amber-500 rounded-full shadow-xs ring-2 ring-white dark:ring-gray-900 animate-in zoom-in-75 duration-200">
-            {unreadCount > 9 ? "9+" : unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
         <svg

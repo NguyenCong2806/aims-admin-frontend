@@ -4,6 +4,7 @@ import PageMeta from "../../../components/common/PageMeta";
 import { toast } from "sonner";
 import { SystemNotification, NotificationType } from "../models/operations";
 import { INITIAL_NOTIFICATIONS } from "../services/operationsMockData";
+import { useNotificationUnreadCount } from "../queries/notificationsQuery";
 
 export default function NotificationsPage() {
   const navigate = useNavigate();
@@ -12,14 +13,17 @@ export default function NotificationsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedNotification, setSelectedNotification] = useState<SystemNotification | null>(null);
 
+  const localUnread = useMemo(() => notifications.filter((n) => !n.is_read).length, [notifications]);
+  const { data: apiUnreadCount } = useNotificationUnreadCount({ fallbackCount: localUnread });
+
   // Statistics
   const stats = useMemo(() => {
     const total = notifications.length;
-    const unread = notifications.filter((n) => !n.is_read).length;
+    const unread = typeof apiUnreadCount === "number" && apiUnreadCount >= 0 ? apiUnreadCount : localUnread;
     const hardwareAlerts = notifications.filter((n) => n.type === "disk" || n.type === "ram").length;
     const securityAlerts = notifications.filter((n) => n.type === "security" || n.type === "alert").length;
     return { total, unread, hardwareAlerts, securityAlerts };
-  }, [notifications]);
+  }, [notifications, apiUnreadCount, localUnread]);
 
   // Filtered notifications
   const filteredNotifications = useMemo(() => {

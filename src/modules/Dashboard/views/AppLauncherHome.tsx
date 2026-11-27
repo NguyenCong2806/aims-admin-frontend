@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import PageMeta from "../../../components/common/PageMeta";
 import { useAuth } from "../../../context/AuthContext";
 import { useSearch } from "../../../context/SearchContext";
+import { useNotificationUnreadCount } from "../../Operations";
 
 interface AppModule {
   id: string;
@@ -19,6 +20,7 @@ interface AppModule {
 export default function AppLauncherHome() {
   const { hasPermission } = useAuth();
   const { searchTerm, clearSearch } = useSearch();
+  const { data: unreadCount } = useNotificationUnreadCount();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const appModules: AppModule[] = [
@@ -738,8 +740,8 @@ export default function AppLauncherHome() {
       name: "Thông báo & Cảnh báo",
       path: "/thong-bao",
       category: "operation",
-      badge: "Alerts",
-      badgeColor: "bg-amber-500",
+      badge: unreadCount && unreadCount > 0 ? `${unreadCount} mới` : "Alerts",
+      badgeColor: unreadCount && unreadCount > 0 ? "bg-rose-500" : "bg-amber-500",
       description: "Trung tâm quản lý thông báo, cảnh báo tài nguyên hệ thống (RAM, Disk, Offline)",
       renderIcon: () => (
         <svg viewBox="0 0 64 64" className="w-full h-full filter drop-shadow-[0_6px_12px_rgba(245,158,11,0.32)]">

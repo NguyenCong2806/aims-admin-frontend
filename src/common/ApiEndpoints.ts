@@ -73,6 +73,12 @@ export const API_ENDPOINTS = {
     UNITS_SELECT_LIST: "/units/select-list",
   },
 
+  // Thông báo & Cảnh báo (Notifications & Alerts)
+  NOTIFICATIONS: {
+    BASE: "/notifications",
+    UNREAD_COUNT: "/notifications/unread-count",
+  },
+
   // Quản lý Đơn vị tính (Units
   DEVICE: {
     BASE: "/computer-audit",
