@@ -121,4 +121,21 @@ export const notificationService = {
       throw error;
     }
   },
+
+  /**
+   * Đánh dấu tất cả thông báo là đã đọc
+   * Endpoint: PUT /api/v1/notifications/read-all
+   * Response mẫu: { data: true, isSuccess: true, message: "Tất cả thông báo đã được đánh dấu đã đọc.", statusCode: 200, errors: null }
+   */
+  async markAllAsRead(): Promise<MarkReadApiResponse> {
+    try {
+      const response = await api.put<MarkReadApiResponse>(
+        API_ENDPOINTS.NOTIFICATIONS.READ_ALL
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Lỗi khi đánh dấu tất cả thông báo là đã đọc:", error);
+      throw error;
+    }
+  },
 };

@@ -101,3 +101,49 @@ export function useMarkNotificationAsRead() {
     },
   });
 }
+
+/**
+ * Mutation đánh dấu tất cả thông báo là đã đọc
+ * Endpoint: PUT /api/v1/notifications/read-all
+ * Tự động reset unreadCount về 0 và cập nhật tất cả items thành isRead = true
+ */
+export function useMarkAllNotificationsAsRead() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => notificationService.markAllAsRead(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+
+      // Optimistic update: unreadCount = 0
+      queryClient.setQueryData<number>(notificationKeys.unreadCount(), 0);
+
+      // Optimistic update: tất cả items trong danh sách đều đã đọc
+      queryClient.setQueriesData<PaginatedNotificationsData>(
+        { queryKey: notificationKeys.lists() },
+        (old) => {
+          if (!old || !old.items) return old;
+          return {
+            ...old,
+            unreadCount: 0,
+            items: old.items.map((item) => ({
+              ...item,
+              isRead: true,
+              is_read: true,
+              readAt: new Date().toISOString(),
+              read_at: new Date().toISOString(),
+            })),
+          };
+        }
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount() });
+      queryClient.invalidateQueries({ queryKey: notificationKeys.lists() });
+    },
+    onError: (error) => {
+      console.error("Lỗi khi gọi API đánh dấu tất cả thông báo là đã đọc:", error);
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+  });
+}

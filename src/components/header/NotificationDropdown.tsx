@@ -5,6 +5,7 @@ import {
   useNotificationUnreadCount,
   useNotificationsQuery,
   useMarkNotificationAsRead,
+  useMarkAllNotificationsAsRead,
   formatRelativeTime,
   SystemNotification,
 } from "../../modules/Operations";
@@ -89,6 +90,9 @@ export default function NotificationDropdown() {
   // Mutation đánh dấu một thông báo là đã đọc (PUT /api/v1/notifications/{id}/read)
   const markReadMutation = useMarkNotificationAsRead();
 
+  // Mutation đánh dấu tất cả thông báo là đã đọc (PUT /api/v1/notifications/read-all)
+  const markAllReadMutation = useMarkAllNotificationsAsRead();
+
   // Chuyển đổi dữ liệu từ API hoặc fallback
   const notifications: NotificationItem[] = useMemo(() => {
     if (apiData?.items && apiData.items.length > 0) {
@@ -155,6 +159,7 @@ export default function NotificationDropdown() {
   const handleMarkAllAsRead = (e: React.MouseEvent) => {
     e.stopPropagation();
     setHasMarkedAllRead(true);
+    markAllReadMutation.mutate();
   };
 
   // Xử lý khi click vào 1 thông báo
