@@ -1,9 +1,11 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import {
   useTasksQuery,
   useTaskPendingCount,
+  useCompleteAllTasks,
   ActionableTask,
   formatRelativeTime,
   INITIAL_ACTIONABLE_TASKS,
@@ -23,6 +25,18 @@ export default function ActivitiesDropdown() {
 
   // Lấy số lượng công việc chờ (pendingCount) từ API / fallback 44
   const { data: apiPendingCount } = useTaskPendingCount({ fallbackCount: 44 });
+
+  // Mutation hoàn tất tất cả công việc: PUT /api/v1/tasks/read-all
+  const completeAllMutation = useCompleteAllTasks();
+
+  const handleCompleteAll = async () => {
+    try {
+      await completeAllMutation.mutateAsync();
+      toast.success("Đã hoàn tất tất cả công việc!");
+    } catch {
+      toast.error("Không thể hoàn tất công việc. Vui lòng thử lại!");
+    }
+  };
 
   const pendingCount = useMemo(() => {
     if (typeof apiPendingCount === "number" && apiPendingCount > 0) return apiPendingCount;
@@ -127,6 +141,16 @@ export default function ActivitiesDropdown() {
           </div>
 
           <div className="flex items-center gap-2">
+            {pendingCount > 0 && (
+              <button
+                onClick={handleCompleteAll}
+                disabled={completeAllMutation.isPending}
+                className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-50"
+                title="Đánh dấu đã hoàn thành tất cả (PUT /api/v1/tasks/read-all)"
+              >
+                Xong tất cả
+              </button>
+            )}
             <button
               onClick={() => setActiveFilter(activeFilter === "pending" ? "all" : "pending")}
               className="text-[11px] px-2 py-0.5 rounded-lg font-medium text-gray-600 dark:text-gray-300 bg-gray-200/60 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer"

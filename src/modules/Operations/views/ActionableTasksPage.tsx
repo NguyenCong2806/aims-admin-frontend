@@ -15,6 +15,7 @@ import {
   useTasksQuery,
   useTaskPendingCount,
   useCompleteTask,
+  useCompleteAllTasks,
   useInvalidateTasks,
 } from "../queries/tasksQuery";
 
@@ -48,8 +49,11 @@ export default function ActionableTasksPage() {
   // Invalidate tasks cache
   const invalidateTasks = useInvalidateTasks();
 
-  // Mutation hoàn thành task: PUT /api/v1/tasks/{id}/complete
+  // Mutation hoàn thành task: PUT /api/v1/tasks/{id}/read VÀ PUT /api/v1/tasks/{id}/complete
   const completeMutation = useCompleteTask();
+
+  // Mutation hoàn tất tất cả tasks: PUT /api/v1/tasks/read-all VÀ PUT /api/v1/tasks/complete-all
+  const completeAllMutation = useCompleteAllTasks();
 
   // Dữ liệu danh sách công việc
   const rawItems = apiData?.items && apiData.items.length > 0 ? apiData.items : INITIAL_ACTIONABLE_TASKS;
@@ -106,6 +110,15 @@ export default function ActionableTasksPage() {
       toast.success(`Đã hoàn tất nhiệm vụ: ${task.taskCode || task.task_code}`);
     } catch {
       toast.error(`Không thể hoàn thành nhiệm vụ ${task.taskCode || task.task_code}`);
+    }
+  };
+
+  const handleCompleteAll = async () => {
+    try {
+      await completeAllMutation.mutateAsync();
+      toast.success("Đã hoàn tất toàn bộ các công việc đang chờ!");
+    } catch {
+      toast.error("Không thể hoàn tất tất cả công việc. Vui lòng thử lại!");
     }
   };
 
@@ -259,6 +272,18 @@ export default function ActionableTasksPage() {
 
         {/* Global Action */}
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <button
+            onClick={handleCompleteAll}
+            disabled={completeAllMutation.isPending || stats.pending === 0}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Đánh dấu tất cả công việc là đã hoàn thành (PUT /api/v1/tasks/read-all)"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{completeAllMutation.isPending ? "Đang xử lý..." : "Hoàn tất tất cả"}</span>
+          </button>
+
           <button
             onClick={() => {
               refetch();

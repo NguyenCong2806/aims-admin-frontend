@@ -7,10 +7,11 @@ export const taskKeys = {
   lists: () => [...taskKeys.all, "list"] as const,
   list: (params?: TaskPaginationParams) => [...taskKeys.lists(), params] as const,
   pendingCount: () => [...taskKeys.all, "pending-count"] as const,
+  unreadCount: () => [...taskKeys.all, "unread-count"] as const,
 };
 
 /**
- * Hook truy vấn danh sách công việc phân trang
+ * 1. Hook truy vấn danh sách công việc phân trang & lọc
  * Endpoint: GET /api/v1/tasks/paged?page=1&pageSize=10&filter=pending
  */
 export function useTasksQuery(params?: TaskPaginationParams) {
@@ -25,8 +26,8 @@ export function useTasksQuery(params?: TaskPaginationParams) {
 }
 
 /**
- * Hook truy vấn số lượng công việc đang chờ (pendingCount)
- * Thường dùng cho badge trên header (icon đồng hồ)
+ * 2. Hook truy vấn số lượng công việc đang chờ (Hỗ trợ cả alias unread-count và pending-count)
+ * Endpoint: GET /api/v1/tasks/unread-count VÀ GET /api/v1/tasks/pending-count
  */
 export function useTaskPendingCount(options?: { enabled?: boolean; fallbackCount?: number }) {
   const fallback = options?.fallbackCount ?? 44;
@@ -48,8 +49,11 @@ export function useTaskPendingCount(options?: { enabled?: boolean; fallbackCount
   });
 }
 
+// Alias cho useTaskPendingCount
+export const useTaskUnreadCount = useTaskPendingCount;
+
 /**
- * Hook invalidate cache của tasks
+ * 3. Hook invalidate cache của tasks
  */
 export function useInvalidateTasks() {
   const queryClient = useQueryClient();
@@ -59,8 +63,8 @@ export function useInvalidateTasks() {
 }
 
 /**
- * Hook mutation hoàn thành một công việc
- * Endpoint: PUT /api/v1/tasks/{id}/complete
+ * 4. Hook mutation hoàn tất một công việc (Hỗ trợ cả alias {id}/read và {id}/complete)
+ * Endpoint: PUT /api/v1/tasks/{id}/read VÀ PUT /api/v1/tasks/{id}/complete
  */
 export function useCompleteTask() {
   const queryClient = useQueryClient();
@@ -73,7 +77,7 @@ export function useCompleteTask() {
       // Optimistic update cho pendingCount
       queryClient.setQueryData<number>(taskKeys.pendingCount(), (old) => {
         if (typeof old === "number" && old > 0) return old - 1;
-        return old;
+        return 0;
       });
 
       // Optimistic update cho danh sách tasks
@@ -111,3 +115,57 @@ export function useCompleteTask() {
     },
   });
 }
+
+// Alias cho useCompleteTask
+export const useMarkTaskAsRead = useCompleteTask;
+
+/**
+ * 5. Hook mutation hoàn tất tất cả công việc (Hỗ trợ cả alias read-all và complete-all)
+ * Endpoint: PUT /api/v1/tasks/read-all VÀ PUT /api/v1/tasks/complete-all
+ */
+export function useCompleteAllTasks() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => taskService.completeAllTasks(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: taskKeys.all });
+
+      // Optimistic update cho pendingCount = 0
+      queryClient.setQueryData<number>(taskKeys.pendingCount(), 0);
+
+      // Optimistic update cho toàn bộ danh sách tasks
+      queryClient.setQueriesData<PaginatedTasksData>(
+        { queryKey: taskKeys.lists() },
+        (old) => {
+          if (!old || !old.items) return old;
+          const nowIso = new Date().toISOString();
+          return {
+            ...old,
+            pendingCount: 0,
+            items: old.items.map((item) => ({
+              ...item,
+              status: "COMPLETED",
+              urgencyLabel: "Đã hoàn thành",
+              completed_at: nowIso,
+              completedAt: nowIso,
+              completed_by: "System Administrator",
+              completedBy: "System Administrator",
+            })),
+          };
+        }
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: taskKeys.pendingCount() });
+      queryClient.invalidateQueries({ queryKey: taskKeys.lists() });
+    },
+    onError: (error) => {
+      console.error("Lỗi khi gọi API hoàn tất tất cả tasks:", error);
+      queryClient.invalidateQueries({ queryKey: taskKeys.all });
+    },
+  });
+}
+
+// Alias cho useCompleteAllTasks
+export const useMarkAllTasksAsRead = useCompleteAllTasks;
