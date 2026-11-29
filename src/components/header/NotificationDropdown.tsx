@@ -4,6 +4,7 @@ import { Dropdown } from "../ui/dropdown/Dropdown";
 import {
   useNotificationUnreadCount,
   useNotificationsQuery,
+  useMarkNotificationAsRead,
   formatRelativeTime,
   SystemNotification,
 } from "../../modules/Operations";
@@ -85,6 +86,9 @@ export default function NotificationDropdown() {
   // Lấy unread-count thời gian thực từ API (GET /api/v1/notifications/unread-count)
   const { data: apiUnreadCount } = useNotificationUnreadCount();
 
+  // Mutation đánh dấu một thông báo là đã đọc (PUT /api/v1/notifications/{id}/read)
+  const markReadMutation = useMarkNotificationAsRead();
+
   // Chuyển đổi dữ liệu từ API hoặc fallback
   const notifications: NotificationItem[] = useMemo(() => {
     if (apiData?.items && apiData.items.length > 0) {
@@ -156,6 +160,9 @@ export default function NotificationDropdown() {
   // Xử lý khi click vào 1 thông báo
   const handleNotificationClick = (item: NotificationItem) => {
     setReadOverrides((prev) => ({ ...prev, [item.id]: true }));
+    if (!item.isRead) {
+      markReadMutation.mutate(item.id);
+    }
     closeDropdown();
     if (item.link) {
       navigate(item.link);
@@ -171,6 +178,9 @@ export default function NotificationDropdown() {
       ...prev,
       [id]: !currentStatus,
     }));
+    if (!currentStatus) {
+      markReadMutation.mutate(id);
+    }
   };
 
   // Render Icon theo loại thông báo

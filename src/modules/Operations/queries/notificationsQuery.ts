@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { notificationService } from "../services/notificationService";
 import { NotificationPaginationParams, PaginatedNotificationsData } from "../models/operations";
 
@@ -45,4 +45,59 @@ export function useInvalidateNotifications() {
   return () => {
     queryClient.invalidateQueries({ queryKey: notificationKeys.all });
   };
+}
+
+/**
+ * Mutation đánh dấu một thông báo là đã đọc
+ * Endpoint: PUT /api/v1/notifications/{id}/read
+ * Tự động cập nhật cache unreadCount và danh sách thông báo
+ */
+export function useMarkNotificationAsRead() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string | number) => notificationService.markAsRead(id),
+    onMutate: async (id: string | number) => {
+      // Hủy các truy vấn đang thực hiện để tránh race condition
+      await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+
+      // Optimistic update cho unreadCount
+      queryClient.setQueryData<number>(notificationKeys.unreadCount(), (old) => {
+        if (typeof old === "number" && old > 0) return old - 1;
+        return old;
+      });
+
+      // Optimistic update cho danh sách notifications
+      queryClient.setQueriesData<PaginatedNotificationsData>(
+        { queryKey: notificationKeys.lists() },
+        (old) => {
+          if (!old || !old.items) return old;
+          return {
+            ...old,
+            unreadCount: Math.max(0, (old.unreadCount || 1) - 1),
+            items: old.items.map((item) =>
+              String(item.id) === String(id)
+                ? {
+                    ...item,
+                    isRead: true,
+                    is_read: true,
+                    readAt: new Date().toISOString(),
+                    read_at: new Date().toISOString(),
+                  }
+                : item
+            ),
+          };
+        }
+      );
+    },
+    onSuccess: () => {
+      // Đồng bộ lại với backend
+      queryClient.invalidateQueries({ queryKey: notificationKeys.unreadCount() });
+      queryClient.invalidateQueries({ queryKey: notificationKeys.lists() });
+    },
+    onError: (error, id) => {
+      console.error(`Lỗi khi gọi API đánh dấu đã đọc thông báo ${id}:`, error);
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    },
+  });
 }

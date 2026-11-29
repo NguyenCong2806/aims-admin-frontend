@@ -4,6 +4,7 @@ import {
   NotificationPaginationParams,
   PaginatedNotificationsData,
   NotificationApiResponse,
+  MarkReadApiResponse,
   normalizeNotification,
 } from "../models/operations";
 
@@ -99,6 +100,24 @@ export const notificationService = {
       return 0;
     } catch (error) {
       console.warn("Không thể tải số lượng thông báo chưa đọc từ API (sử dụng fallback):", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Đánh dấu đã đọc một thông báo
+   * Endpoint: PUT /api/v1/notifications/{id}/read
+   * Response mẫu: { data: true, isSuccess: true, message: "Đã đánh dấu thông báo là đã đọc.", statusCode: 200, errors: null }
+   */
+  async markAsRead(id: string | number): Promise<MarkReadApiResponse> {
+    try {
+      const endpoint = typeof API_ENDPOINTS.NOTIFICATIONS.READ === "function"
+        ? API_ENDPOINTS.NOTIFICATIONS.READ(id)
+        : `/notifications/${id}/read`;
+      const response = await api.put<MarkReadApiResponse>(endpoint);
+      return response.data;
+    } catch (error) {
+      console.error(`Lỗi khi đánh dấu thông báo ${id} là đã đọc:`, error);
       throw error;
     }
   },

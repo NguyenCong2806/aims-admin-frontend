@@ -77,6 +77,7 @@ export const API_ENDPOINTS = {
   NOTIFICATIONS: {
     BASE: "/notifications",
     UNREAD_COUNT: "/notifications/unread-count",
+    READ: (id: string | number) => `/notifications/${id}/read`,
   },
 
   // Quản lý Đơn vị tính (Units

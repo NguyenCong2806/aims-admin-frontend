@@ -47,6 +47,14 @@ export interface NotificationApiResponse {
   errors?: unknown;
 }
 
+export interface MarkReadApiResponse {
+  data: boolean;
+  isSuccess: boolean;
+  message?: string;
+  statusCode?: number;
+  errors?: unknown;
+}
+
 export function normalizeNotification(item: any): SystemNotification {
   const isRead = item.isRead ?? item.is_read ?? false;
   const refModule = item.referenceModule || item.reference_module;

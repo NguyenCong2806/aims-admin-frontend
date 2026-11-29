@@ -430,11 +430,10 @@ export const DigitalAssetsPages: React.FC = () => {
                         <tr
                           key={item.id}
                           onClick={() => setSelectedItemForDetail(item)}
-                          className={`transition-colors group cursor-pointer ${
-                            isSelected
-                              ? "bg-brand-50/80 dark:bg-brand-950/40 font-medium text-brand-950 dark:text-brand-100"
-                              : "hover:bg-gray-50/80 dark:hover:bg-gray-800/40 text-gray-700 dark:text-gray-300"
-                          }`}
+                          className={`transition-colors group cursor-pointer ${isSelected
+                            ? "bg-brand-50/80 dark:bg-brand-950/40 font-medium text-brand-950 dark:text-brand-100"
+                            : "hover:bg-gray-50/80 dark:hover:bg-gray-800/40 text-gray-700 dark:text-gray-300"
+                            }`}
                         >
                           {/* Checkbox */}
                           <td className="px-4 py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -565,9 +564,8 @@ export const DigitalAssetsPages: React.FC = () => {
                     <div
                       key={item.id}
                       onClick={() => setSelectedItemForDetail(item)}
-                      className={`p-4 rounded-xl border bg-white dark:bg-gray-800 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between ${
-                        isSelected ? "border-brand-500 ring-2 ring-brand-500/20" : "border-gray-200 dark:border-gray-700/80"
-                      }`}
+                      className={`p-4 rounded-xl border bg-white dark:bg-gray-800 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between ${isSelected ? "border-brand-500 ring-2 ring-brand-500/20" : "border-gray-200 dark:border-gray-700/80"
+                        }`}
                     >
                       <div>
                         {/* Header */}

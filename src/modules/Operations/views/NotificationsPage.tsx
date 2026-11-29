@@ -12,6 +12,7 @@ import { INITIAL_NOTIFICATIONS } from "../services/operationsMockData";
 import {
   useNotificationsQuery,
   useNotificationUnreadCount,
+  useMarkNotificationAsRead,
 } from "../queries/notificationsQuery";
 
 export default function NotificationsPage() {
@@ -39,6 +40,9 @@ export default function NotificationsPage() {
 
   // Gọi API lấy số lượng chưa đọc: GET /api/v1/notifications/unread-count
   const { data: apiUnreadCount } = useNotificationUnreadCount();
+
+  // Mutation đánh dấu thông báo đã đọc: PUT /api/v1/notifications/{id}/read
+  const markReadMutation = useMarkNotificationAsRead();
 
   // Dữ liệu thô từ API hoặc fallback mock data
   const rawItems = useMemo(() => {
@@ -112,11 +116,15 @@ export default function NotificationsPage() {
   // Handlers
   const handleToggleRead = (id: string | number, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    const item = currentItems.find((i) => i.id === id);
-    const nextRead = !(item?.isRead ?? false);
+    const item = currentItems.find((i) => String(i.id) === String(id));
+    const nextRead = !(item?.isRead || item?.is_read);
     setReadOverrides((prev) => ({ ...prev, [id]: nextRead }));
     if (nextRead) {
-      toast.success("Đã đánh dấu thông báo là đã đọc");
+      markReadMutation.mutate(id, {
+        onSuccess: (res) => {
+          toast.success(res?.message || "Đã đánh dấu thông báo là đã đọc.");
+        },
+      });
     }
   };
 
@@ -410,7 +418,12 @@ export default function NotificationsPage() {
               return (
                 <div
                   key={item.id}
-                  onClick={() => setSelectedNotification(item)}
+                  onClick={() => {
+                    setSelectedNotification(item);
+                    if (!isRead) {
+                      handleToggleRead(item.id);
+                    }
+                  }}
                   className={`p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors cursor-pointer group ${
                     isRead
                       ? "hover:bg-gray-50/80 dark:hover:bg-gray-800/40"
