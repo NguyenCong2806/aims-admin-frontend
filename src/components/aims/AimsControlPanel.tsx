@@ -9,6 +9,8 @@ export interface AimsControlPanelProps {
   pageIndex?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+  pageSizeOptions?: number[];
   searchTerm: string;
   onSearchChange: (value: string) => void;
   onAddNew?: () => void;
@@ -31,6 +33,8 @@ export const AimsControlPanel: React.FC<AimsControlPanelProps> = ({
   pageIndex = 1,
   pageSize = 20,
   onPageChange = () => {},
+  onPageSizeChange,
+  pageSizeOptions = [10, 20, 25, 50, 100],
   searchTerm,
   onSearchChange,
   onAddNew,
@@ -48,9 +52,20 @@ export const AimsControlPanel: React.FC<AimsControlPanelProps> = ({
   const [isActionsDropdownOpen, setIsActionsDropdownOpen] = useState(false);
   const actionsDropdownRef = useRef<HTMLDivElement>(null);
 
-  const startItem = totalRecords === 0 ? 0 : (pageIndex - 1) * pageSize + 1;
-  const endItem = Math.min(pageIndex * pageSize, totalRecords);
-  const totalPages = Math.ceil(totalRecords / pageSize) || 1;
+  // Trạng thái phân trang tùy chỉnh
+  const [internalPageSize, setInternalPageSize] = useState<number>(pageSize);
+  const [isPaginationDropdownOpen, setIsPaginationDropdownOpen] = useState(false);
+  const paginationDropdownRef = useRef<HTMLDivElement>(null);
+  const [jumpPageInput, setJumpPageInput] = useState<string>("");
+
+  useEffect(() => {
+    setInternalPageSize(pageSize);
+  }, [pageSize]);
+
+  const effectivePageSize = onPageSizeChange ? pageSize : internalPageSize;
+  const startItem = totalRecords === 0 ? 0 : (pageIndex - 1) * effectivePageSize + 1;
+  const endItem = Math.min(pageIndex * effectivePageSize, totalRecords);
+  const totalPages = Math.ceil(totalRecords / effectivePageSize) || 1;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -60,10 +75,36 @@ export const AimsControlPanel: React.FC<AimsControlPanelProps> = ({
       ) {
         setIsActionsDropdownOpen(false);
       }
+      if (
+        paginationDropdownRef.current &&
+        !paginationDropdownRef.current.contains(e.target as Node)
+      ) {
+        setIsPaginationDropdownOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const handlePageSizeChange = (newSize: number) => {
+    if (onPageSizeChange) {
+      onPageSizeChange(newSize);
+    } else {
+      setInternalPageSize(newSize);
+    }
+    onPageChange(1);
+    setIsPaginationDropdownOpen(false);
+  };
+
+  const handleJumpPage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const pageNum = parseInt(jumpPageInput, 10);
+    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= totalPages) {
+      onPageChange(pageNum);
+      setIsPaginationDropdownOpen(false);
+      setJumpPageInput("");
+    }
+  };
 
   return (
     <div className="bg-white dark:bg-gray-900 border-b border-gray-200/80 dark:border-gray-800 px-4 sm:px-6 py-2.5 transition-colors shadow-2xs">
@@ -210,11 +251,123 @@ export const AimsControlPanel: React.FC<AimsControlPanelProps> = ({
             )}
           </div>
 
-          {/* Compact Pagination: < 1-10 / 25 > */}
+          {/* Compact Pagination: Điều chỉnh số lượng & chuyển trang */}
           <div className="flex items-center gap-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 select-none">
-            <span className="whitespace-nowrap">
-              {startItem}-{endItem} / {totalRecords}
-            </span>
+            {/* Bộ chọn số lượng bản ghi mỗi trang (Page Size Selector) */}
+            <div className="relative">
+              <select
+                value={effectivePageSize}
+                onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+                className="h-7 pl-2 pr-5 text-xs font-medium text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-750 border border-gray-200 dark:border-gray-700 rounded-md outline-none cursor-pointer focus:ring-1 focus:ring-brand-500 appearance-none transition-colors"
+                title="Chọn số lượng bản ghi hiển thị trên mỗi trang"
+              >
+                {pageSizeOptions.map((size) => (
+                  <option key={size} value={size}>
+                    {size} / trang
+                  </option>
+                ))}
+              </select>
+              <svg
+                className="w-3 h-3 text-gray-400 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </div>
+
+            {/* Bấm vào 1-10 / 20 để mở popup điều chỉnh số trang & số dòng */}
+            <div className="relative" ref={paginationDropdownRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPaginationDropdownOpen(!isPaginationDropdownOpen);
+                  setJumpPageInput(String(pageIndex));
+                }}
+                className="flex items-center gap-1 px-1.5 py-1 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors cursor-pointer border border-transparent hover:border-gray-200 dark:hover:border-gray-700"
+                title="Bấm để điều chỉnh số hoặc chuyển nhanh đến trang bất kỳ"
+              >
+                <span className="whitespace-nowrap">
+                  {startItem}-{endItem} / {totalRecords}
+                </span>
+                <svg
+                  className={`w-3 h-3 text-gray-400 transition-transform ${
+                    isPaginationDropdownOpen ? "rotate-180" : ""
+                  }`}
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </button>
+
+              {/* Popover điều chỉnh phân trang */}
+              {isPaginationDropdownOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-60 rounded-xl bg-white dark:bg-gray-850 p-3 shadow-xl border border-gray-200/90 dark:border-gray-700/80 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
+                    Điều chỉnh phân trang
+                  </div>
+
+                  {/* Mục 1: Chọn số dòng */}
+                  <div className="mb-3">
+                    <label className="block text-[11px] text-gray-600 dark:text-gray-300 mb-1.5">
+                      Số bản ghi / trang:
+                    </label>
+                    <div className="grid grid-cols-4 gap-1">
+                      {pageSizeOptions.map((size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => handlePageSizeChange(size)}
+                          className={`py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer text-center ${
+                            effectivePageSize === size
+                              ? "bg-brand-600 text-white shadow-2xs"
+                              : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Mục 2: Nhảy tới trang cụ thể */}
+                  <div className="pt-2.5 border-t border-gray-100 dark:border-gray-800">
+                    <label className="block text-[11px] text-gray-600 dark:text-gray-300 mb-1.5">
+                      Đi đến trang (1 - {totalPages}):
+                    </label>
+                    <form onSubmit={handleJumpPage} className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={totalPages}
+                        value={jumpPageInput}
+                        onChange={(e) => setJumpPageInput(e.target.value)}
+                        className="w-16 px-2 py-1 text-xs text-center bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-500 font-semibold"
+                        autoFocus
+                      />
+                      <span className="text-[11px] text-gray-400">/ {totalPages}</span>
+                      <button
+                        type="submit"
+                        className="ml-auto px-2.5 py-1 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors cursor-pointer"
+                      >
+                        Đi
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Nút Trước / Sau */}
             <div className="flex items-center">
               <button
                 disabled={pageIndex <= 1}

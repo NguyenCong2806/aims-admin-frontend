@@ -21,6 +21,8 @@ export interface AimsBasePageLayoutProps {
   pageIndex?: number;
   pageSize?: number;
   onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  pageSizeOptions?: number[];
   searchTerm: string;
   onSearchChange: (value: string) => void;
   onAddNew?: () => void;
@@ -76,6 +78,8 @@ export const AimsBasePageLayout: React.FC<AimsBasePageLayoutProps> = ({
   pageIndex = 1,
   pageSize = 20,
   onPageChange = () => {},
+  onPageSizeChange,
+  pageSizeOptions,
   searchTerm,
   onSearchChange,
   onAddNew,
@@ -282,6 +286,8 @@ export const AimsBasePageLayout: React.FC<AimsBasePageLayoutProps> = ({
         pageIndex={pageIndex}
         pageSize={pageSize}
         onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        pageSizeOptions={pageSizeOptions}
         searchTerm={searchTerm}
         onSearchChange={onSearchChange}
         onAddNew={onAddNew}

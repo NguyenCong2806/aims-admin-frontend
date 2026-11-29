@@ -26,7 +26,7 @@ import { STATUS_CONFIG } from "../../../common/ContractStatusList";
 
 export default function ContractsPage() {
   const [pageIndex, setPageIndex] = useState(1);
-  const [pageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(10);
   const [keyword, setKeyword] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -333,6 +333,10 @@ export default function ContractsPage() {
         pageIndex={pageIndex}
         pageSize={pageSize}
         onPageChange={setPageIndex}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setPageIndex(1);
+        }}
         searchTerm={keyword}
         onSearchChange={setKeyword}
         onAddNew={() => {

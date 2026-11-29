@@ -34,7 +34,7 @@ export const UserAccountsPage: React.FC = () => {
   const [debouncedKeyword, setDebouncedKeyword] = useState<string>("");
   const [selectedFilter, setSelectedFilter] = useState<string | number | null>("all");
   const [pageIndex, setPageIndex] = useState<number>(1);
-  const [pageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
@@ -352,6 +352,10 @@ export const UserAccountsPage: React.FC = () => {
         pageIndex={pageIndex}
         pageSize={pageSize}
         onPageChange={setPageIndex}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setPageIndex(1);
+        }}
         searchTerm={keyword}
         onSearchChange={(val) => {
           setKeyword(val);
@@ -486,9 +490,8 @@ export const UserAccountsPage: React.FC = () => {
                       return (
                         <tr
                           key={user.id}
-                          className={`transition hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
-                            isSelected ? "bg-indigo-50/40 dark:bg-indigo-950/20" : ""
-                          }`}
+                          className={`transition hover:bg-gray-50 dark:hover:bg-gray-800/50 ${isSelected ? "bg-indigo-50/40 dark:bg-indigo-950/20" : ""
+                            }`}
                         >
                           {/* CHECKBOX */}
                           <td className="px-4 py-3.5">
@@ -572,11 +575,10 @@ export const UserAccountsPage: React.FC = () => {
                           <td className="px-4 py-3.5 text-center">
                             <button
                               onClick={() => handleOpenDetail(user)}
-                              className={`px-2.5 py-1 rounded-full text-xs font-bold transition ${
-                                assetsCount > 0
-                                  ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100"
-                                  : "bg-gray-100 dark:bg-gray-800 text-gray-400"
-                              }`}
+                              className={`px-2.5 py-1 rounded-full text-xs font-bold transition ${assetsCount > 0
+                                ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100"
+                                : "bg-gray-100 dark:bg-gray-800 text-gray-400"
+                                }`}
                               title="Click xem danh sách thiết bị bàn giao"
                             >
                               💻 {assetsCount} máy
@@ -630,11 +632,10 @@ export const UserAccountsPage: React.FC = () => {
                               {canUpdate && (
                                 <button
                                   onClick={() => handleToggleLock(user.id)}
-                                  className={`p-1 rounded-lg transition ${
-                                    !isAct
-                                      ? "text-emerald-600 hover:bg-emerald-50"
-                                      : "text-amber-600 hover:bg-amber-50"
-                                  }`}
+                                  className={`p-1 rounded-lg transition ${!isAct
+                                    ? "text-emerald-600 hover:bg-emerald-50"
+                                    : "text-amber-600 hover:bg-amber-50"
+                                    }`}
                                   title={!isAct ? "Mở khóa tài khoản" : "Khóa tài khoản"}
                                 >
                                   {!isAct ? "🔓" : "🔒"}
