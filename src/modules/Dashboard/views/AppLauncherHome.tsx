@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import PageMeta from "../../../components/common/PageMeta";
 import { useAuth } from "../../../context/AuthContext";
 import { useSearch } from "../../../context/SearchContext";
-import { useNotificationUnreadCount } from "../../Operations";
+import { useNotificationUnreadCount, useTaskPendingCount } from "../../Operations";
 
 interface AppModule {
   id: string;
@@ -21,6 +21,7 @@ export default function AppLauncherHome() {
   const { hasPermission } = useAuth();
   const { searchTerm, clearSearch } = useSearch();
   const { data: unreadCount } = useNotificationUnreadCount();
+  const { data: pendingTaskCount } = useTaskPendingCount({ fallbackCount: 44 });
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const appModules: AppModule[] = [
@@ -806,8 +807,8 @@ export default function AppLauncherHome() {
       name: "Công việc cần xử lý",
       path: "/cong-viec-xu-ly",
       category: "operation",
-      badge: "Action",
-      badgeColor: "bg-rose-500",
+      badge: pendingTaskCount && pendingTaskCount > 0 ? `${pendingTaskCount} việc` : "Action",
+      badgeColor: pendingTaskCount && pendingTaskCount > 0 ? "bg-rose-500" : "bg-brand-500",
       description: "Danh sách nhiệm vụ vận hành, dọn dẹp máy trạm quá tải và xử lý vi phạm license",
       renderIcon: () => (
         <svg viewBox="0 0 64 64" className="w-full h-full filter drop-shadow-[0_6px_12px_rgba(244,63,94,0.32)]">

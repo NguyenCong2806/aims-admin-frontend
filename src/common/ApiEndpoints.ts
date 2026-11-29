@@ -81,6 +81,14 @@ export const API_ENDPOINTS = {
     READ_ALL: "/notifications/read-all",
   },
 
+  // Nhiệm vụ & Công việc hành động (Actionable Tasks)
+  TASKS: {
+    BASE: "/tasks",
+    PAGED: "/tasks/paged",
+    PENDING_COUNT: "/tasks/pending-count",
+    COMPLETE: (id: string | number) => `/tasks/${id}/complete`,
+  },
+
   // Quản lý Đơn vị tính (Units
   DEVICE: {
     BASE: "/computer-audit",

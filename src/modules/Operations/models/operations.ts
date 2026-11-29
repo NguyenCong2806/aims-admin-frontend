@@ -115,9 +115,10 @@ export function formatRelativeTime(dateInput: string | Date | undefined | null):
 export type TaskType = "RESOURCE_OVERLOAD" | "UNAUTHORIZED_APP" | "LICENSE_EXPIRY" | "AGENT_OFFLINE";
 export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 export type TaskStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type TaskFilterType = "all" | "pending" | "unread" | "completed" | "alert";
 
 export interface ActionableTask {
-  id: string;
+  id: string | number;
   task_code: string;
   title: string;
   description: string;
@@ -131,6 +132,88 @@ export interface ActionableTask {
   action_url: string;
   created_at: string;
   updated_at?: string;
-  completed_at?: string;
-  completed_by?: string;
+  completed_at?: string | null;
+  completed_by?: string | null;
+
+  // CamelCase aliases from Backend API
+  taskCode?: string;
+  taskType?: TaskType;
+  dueDate?: string;
+  referenceModule?: string;
+  referenceId?: string;
+  actionUrl?: string;
+  createdAt?: string;
+  completedAt?: string | null;
+  completedBy?: string | null;
+}
+
+export interface TaskPaginationParams {
+  page?: number;
+  pageSize?: number;
+  pagesize?: number;
+  filter?: TaskFilterType | string;
+  search?: string;
+}
+
+export interface PaginatedTasksData {
+  totalCount: number;
+  pendingCount: number;
+  items: ActionableTask[];
+}
+
+export interface TaskApiResponse {
+  data: PaginatedTasksData;
+  isSuccess: boolean;
+  message?: string;
+  statusCode?: number;
+  errors?: unknown;
+}
+
+export function normalizeTask(item: any): ActionableTask {
+  const taskCode = item.taskCode || item.task_code || `TSK-${item.id}`;
+  const taskType = (item.taskType || item.task_type || "RESOURCE_OVERLOAD") as TaskType;
+  const dueDate = item.dueDate || item.due_date || "";
+  const refModule = item.referenceModule || item.reference_module;
+  const refId = item.referenceId || item.reference_id;
+  const actUrl = item.actionUrl || item.action_url || "/giam-sat-may-tram";
+  const createdAt = item.createdAt || item.created_at || new Date().toISOString();
+  const completedAt = item.completedAt || item.completed_at || null;
+  const completedBy = item.completedBy || item.completed_by || null;
+  const priority = (item.priority || "MEDIUM") as TaskPriority;
+  const status = (item.status || "PENDING") as TaskStatus;
+
+  let urgencyLabel = item.urgencyLabel;
+  if (!urgencyLabel) {
+    if (priority === "URGENT") urgencyLabel = "Khẩn cấp";
+    else if (priority === "HIGH") urgencyLabel = "Hôm nay";
+    else if (priority === "MEDIUM") urgencyLabel = "Đang chờ";
+    else urgencyLabel = "Bình thường";
+  }
+
+  return {
+    id: item.id,
+    title: item.title,
+    description: item.description || "",
+    task_code: taskCode,
+    taskCode,
+    task_type: taskType,
+    taskType,
+    priority,
+    status,
+    due_date: dueDate,
+    dueDate,
+    urgencyLabel,
+    reference_module: refModule,
+    referenceModule: refModule,
+    reference_id: refId,
+    referenceId: refId,
+    action_url: actUrl,
+    actionUrl: actUrl,
+    created_at: createdAt,
+    createdAt,
+    completed_at: completedAt,
+    completedAt,
+    completed_by: completedBy,
+    completedBy,
+  };
 }
