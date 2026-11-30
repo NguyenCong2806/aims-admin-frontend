@@ -1,10 +1,9 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router";
+import React, { useState, useMemo } from "react";
+import { Link } from "react-router";
 import PageMeta from "../../../components/common/PageMeta";
-import NotificationDropdown from "../../../components/header/NotificationDropdown";
-import ActivitiesDropdown from "../../../components/header/ActivitiesDropdown";
-import UserDropdown from "../../../components/header/UserDropdown";
 import { useAuth } from "../../../context/AuthContext";
+import { useSearch } from "../../../context/SearchContext";
+import { useNotificationUnreadCount, useTaskPendingCount } from "../../Operations";
 
 interface AppModule {
   id: string;
@@ -20,28 +19,10 @@ interface AppModule {
 
 export default function AppLauncherHome() {
   const { hasPermission } = useAuth();
-  const [searchTerm, setSearchTerm] = useState("");
+  const { searchTerm, clearSearch } = useSearch();
+  const { data: unreadCount } = useNotificationUnreadCount();
+  const { data: pendingTaskCount } = useTaskPendingCount({ fallbackCount: 44 });
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-
-
-  // Keyboard shortcut Ctrl+K or / to focus search
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-      if (e.key === "/" && document.activeElement !== searchInputRef.current) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
 
   const appModules: AppModule[] = [
     // 1. Quản lý tài sản
@@ -754,6 +735,125 @@ export default function AppLauncherHome() {
         </svg>
       ),
     },
+    // 4. Vận hành & Cảnh báo (Operations & Alerts)
+    {
+      id: "notifications",
+      name: "Thông báo & Cảnh báo",
+      path: "/thong-bao",
+      category: "operation",
+      badge: unreadCount && unreadCount > 0 ? `${unreadCount} mới` : "Alerts",
+      badgeColor: unreadCount && unreadCount > 0 ? "bg-rose-500" : "bg-amber-500",
+      description: "Trung tâm quản lý thông báo, cảnh báo tài nguyên hệ thống (RAM, Disk, Offline)",
+      renderIcon: () => (
+        <svg viewBox="0 0 64 64" className="w-full h-full filter drop-shadow-[0_6px_12px_rgba(245,158,11,0.32)]">
+          <defs>
+            <radialGradient id="g3d_notif_shadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#78350f" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#78350f" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="g3d_notif_body" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fbbf24" />
+              <stop offset="50%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#d97706" />
+            </linearGradient>
+            <linearGradient id="g3d_notif_rim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fef3c7" />
+              <stop offset="100%" stopColor="#d97706" />
+            </linearGradient>
+            <linearGradient id="g3d_notif_clapper" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#b45309" />
+              <stop offset="100%" stopColor="#78350f" />
+            </linearGradient>
+            <linearGradient id="g3d_notif_pulse" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f43f5e" />
+              <stop offset="100%" stopColor="#e11d48" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="32" cy="56" rx="22" ry="5" fill="url(#g3d_notif_shadow)" />
+          <ellipse cx="32" cy="11" rx="5" ry="3.5" fill="#b45309" />
+          <ellipse cx="32" cy="10" rx="5" ry="3.5" fill="#fcd34d" />
+          <ellipse cx="32" cy="10" rx="2.5" ry="1.8" fill="#78350f" />
+          <circle cx="32" cy="48" r="5" fill="url(#g3d_notif_clapper)" />
+          <circle cx="32.5" cy="47.5" r="3.5" fill="#d97706" />
+          <path
+            d="M32 14c-8 0-14 6-14 16v11c-3 1.5-6 3.5-6 6h40c0-2.5-3-4.5-6-6V30c0-10-6-16-14-16z"
+            fill="#b45309"
+            transform="translate(0, 2)"
+          />
+          <path
+            d="M32 14c-8 0-14 6-14 16v11c-3 1.5-6 3.5-6 6h40c0-2.5-3-4.5-6-6V30c0-10-6-16-14-16z"
+            fill="url(#g3d_notif_body)"
+          />
+          <path
+            d="M12 47c0-2.5 3-4.5 6-6h28c3 1.5 6 3.5 6 6 0 2-4 3.5-8 3.5H20c-4 0-8-1.5-8-3.5z"
+            fill="url(#g3d_notif_rim)"
+          />
+          <path
+            d="M24 18c-4 3-7 8-7 14v10c0 1-1 2-2 3 0-8 3-15 9-19v-8z"
+            fill="#ffffff"
+            fillOpacity="0.45"
+          />
+          <ellipse cx="28" cy="22" rx="3" ry="1.5" fill="#ffffff" fillOpacity="0.6" transform="rotate(-30 28 22)" />
+          <path d="M7 25c-2.5 3-4 6.5-4 10.5s1.5 7.5 4 10.5" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.85" />
+          <path d="M57 25c2.5 3 4 6.5 4 10.5s-1.5 7.5-4 10.5" stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.85" />
+          <circle cx="46" cy="15" r="5.5" fill="url(#g3d_notif_pulse)" />
+          <circle cx="46" cy="15" r="2.5" fill="#ffffff" />
+          <circle cx="46" cy="15" r="7" stroke="#f43f5e" strokeWidth="1" opacity="0.4" fill="none" />
+        </svg>
+      ),
+    },
+    {
+      id: "actionable-tasks",
+      name: "Công việc cần xử lý",
+      path: "/cong-viec-xu-ly",
+      category: "operation",
+      badge: pendingTaskCount && pendingTaskCount > 0 ? `${pendingTaskCount} việc` : "Action",
+      badgeColor: pendingTaskCount && pendingTaskCount > 0 ? "bg-rose-500" : "bg-brand-500",
+      description: "Danh sách nhiệm vụ vận hành, dọn dẹp máy trạm quá tải và xử lý vi phạm license",
+      renderIcon: () => (
+        <svg viewBox="0 0 64 64" className="w-full h-full filter drop-shadow-[0_6px_12px_rgba(244,63,94,0.32)]">
+          <defs>
+            <radialGradient id="g3d_tsk_shadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#4c0519" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#4c0519" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="g3d_tsk_outer" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#fb7185" />
+              <stop offset="50%" stopColor="#f43f5e" />
+              <stop offset="100%" stopColor="#be123c" />
+            </linearGradient>
+            <linearGradient id="g3d_tsk_inner" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="100%" stopColor="#f1f5f9" />
+            </linearGradient>
+            <linearGradient id="g3d_tsk_check" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#34d399" />
+              <stop offset="100%" stopColor="#059669" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="32" cy="56" rx="22" ry="5" fill="url(#g3d_tsk_shadow)" />
+          <path d="M29 6h6v4h-6z" fill="#9f1239" />
+          <path d="M28 4h8v3h-8z" fill="#fda4af" />
+          <rect x="15" y="11" width="4" height="4" rx="1" fill="#be123c" transform="rotate(-35 17 13)" />
+          <rect x="45" y="11" width="4" height="4" rx="1" fill="#be123c" transform="rotate(35 47 13)" />
+          <circle cx="32" cy="34" r="22" fill="#881337" />
+          <circle cx="32" cy="32" r="22" fill="url(#g3d_tsk_outer)" />
+          <circle cx="32" cy="32" r="17" fill="url(#g3d_tsk_inner)" />
+          <circle cx="32" cy="18" r="1.5" fill="#f43f5e" />
+          <circle cx="46" cy="32" r="1.5" fill="#94a3b8" />
+          <circle cx="32" cy="46" r="1.5" fill="#94a3b8" />
+          <circle cx="18" cy="32" r="1.5" fill="#94a3b8" />
+          <path d="M32 32l6-8" stroke="#e11d48" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M32 32l-5 4" stroke="#475569" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="32" cy="32" r="2.5" fill="#881337" />
+          <circle cx="32" cy="32" r="1.2" fill="#ffffff" />
+          <path d="M20 20a17 17 0 0124 0l-12 12z" fill="#ffffff" fillOpacity="0.25" />
+          <circle cx="44" cy="43" r="8.5" fill="#065f46" />
+          <circle cx="44" cy="42" r="8" fill="url(#g3d_tsk_check)" />
+          <path d="M40.5 42l2.5 2.5 5-5" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      ),
+    },
     {
       id: "contracts",
       name: "Hợp đồng & Bảo hành",
@@ -1099,9 +1199,7 @@ export default function AppLauncherHome() {
         description="Màn hình ứng dụng trung tâm điều phối tài sản số và hệ thống quản trị AIMS"
       />
 
-      {/* Main AIMS Enterprise background */}
-      <div className="relative min-h-screen bg-gradient-to-br from-[#f3eff8] via-[#e8e4f5] to-[#d8d3ec] dark:from-[#0b0f19] dark:via-[#111827] dark:to-[#0d121f] text-gray-800 dark:text-gray-100 transition-colors duration-300">
-
+      <div className="relative flex-1 w-full">
         {/* Subtle diagonal ambient light beam (Signature AIMS angled sheen) */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-[40%] -left-[20%] w-[140%] h-[140%] bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-white/40 via-transparent to-transparent dark:from-indigo-500/10 dark:via-transparent dark:to-transparent opacity-70" />
@@ -1109,96 +1207,8 @@ export default function AppLauncherHome() {
           <div className="absolute bottom-10 left-10 w-[400px] h-[400px] bg-blue-300/20 dark:bg-blue-900/15 rounded-full blur-3xl pointer-events-none" />
         </div>
 
-        {/* TOP BAR - AIMS Enterprise Header */}
-        <header className="relative z-30 flex items-center justify-between px-4 py-3 sm:px-6 md:px-8 border-b border-black/[0.04] dark:border-white/[0.06] backdrop-blur-md bg-white/40 dark:bg-gray-900/40">
-
-          {/* Left: Brand & Search bar */}
-          <div className="flex items-center gap-4 flex-1 max-w-xl">
-            {/* System Logo / Home */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 text-white shadow-md shadow-brand-500/20">
-                <svg
-                  className="w-6 h-6"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                </svg>
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-base font-bold tracking-tight text-gray-900 dark:text-white leading-none">
-                  AIMS ERP
-                </h1>
-                <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-                  Asset Management
-                </span>
-              </div>
-            </div>
-
-            {/* Live Search Input */}
-            <div className="relative flex-1">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </span>
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm kiếm ứng dụng, chức năng... (phím / hoặc Ctrl+K)"
-                className="w-full pl-9 pr-8 py-2 text-sm bg-white/70 dark:bg-gray-800/70 border border-gray-200/80 dark:border-gray-700/80 rounded-xl shadow-xs backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:bg-white dark:focus:bg-gray-800 transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm("")}
-                  className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                  aria-label="Xóa tìm kiếm"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Right: AIMS Status & Notification widgets */}
-          <div className="flex items-center gap-1 sm:gap-2.5">
-
-            {/* Live System Status Dot */}
-            <div
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 text-xs font-medium cursor-default"
-              title="Hệ thống trực tuyến ổn định"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              <span className="hidden xl:inline">Sẵn sàng</span>
-            </div>
-
-            {/* Activities / Schedule clock with badge 32 */}
-            <ActivitiesDropdown />
-            {/* Notification Dropdown */}
-            <NotificationDropdown />
-
-            {/* User Profile Avatar & Menu */}
-            <UserDropdown />
-          </div>
-        </header>
-
-
         {/* MAIN BODY: APP LAUNCHER GRID */}
-        <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16">
 
           {/* Category Filter Tabs */}
           <div className="flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto py-2 mb-8 scrollbar-none">
@@ -1223,8 +1233,8 @@ export default function AppLauncherHome() {
                 Tìm thấy <strong>{filteredModules.length}</strong> chức năng cho từ khóa &quot;{searchTerm}&quot;
               </span>
               <button
-                onClick={() => setSearchTerm("")}
-                className="text-brand-600 dark:text-brand-400 hover:underline font-medium"
+                onClick={clearSearch}
+                className="text-brand-600 dark:text-brand-400 hover:underline font-medium cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
@@ -1247,10 +1257,10 @@ export default function AppLauncherHome() {
               </p>
               <button
                 onClick={() => {
-                  setSearchTerm("");
+                  clearSearch();
                   setSelectedCategory("all");
                 }}
-                className="px-4 py-2 text-xs font-medium text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-sm transition-all"
+                className="px-4 py-2 text-xs font-medium text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-sm transition-all cursor-pointer"
               >
                 Hiển thị tất cả ứng dụng
               </button>
@@ -1290,26 +1300,7 @@ export default function AppLauncherHome() {
               ))}
             </div>
           )}
-
-          {/* Quick Footer Summary Info */}
-          <div className="mt-16 pt-8 border-t border-black/[0.04] dark:border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400">
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Hệ thống Quản lý Tài sản Doanh nghiệp AIMS (Phiên bản v2.3.0)</span>
-            </div>
-            <div className="flex items-center gap-6">
-              <span className="hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer" onClick={() => navigate("/blank")}>
-                Chính sách & Bảo mật
-              </span>
-              <span className="hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer" onClick={() => navigate("/basic-tables")}>
-                Nhật ký phiên làm việc
-              </span>
-              <span className="hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer" onClick={() => navigate("/tai-nguyen-so")}>
-                Khám phá kho tài sản
-              </span>
-            </div>
-          </div>
-        </main>
+        </div>
       </div>
     </>
   );

@@ -76,6 +76,26 @@ export const API_ENDPOINTS = {
     UNITS_SELECT_LIST: "/units/select-list",
   },
 
+  // Thông báo & Cảnh báo (Notifications & Alerts)
+  NOTIFICATIONS: {
+    BASE: "/notifications",
+    UNREAD_COUNT: "/notifications/unread-count",
+    READ: (id: string | number) => `/notifications/${id}/read`,
+    READ_ALL: "/notifications/read-all",
+  },
+
+  // Nhiệm vụ & Công việc hành động (Actionable Tasks)
+  TASKS: {
+    BASE: "/tasks",
+    PAGED: "/tasks/paged",
+    PENDING_COUNT: "/tasks/pending-count",
+    UNREAD_COUNT: "/tasks/unread-count",
+    COMPLETE: (id: string | number) => `/tasks/${id}/complete`,
+    READ: (id: string | number) => `/tasks/${id}/read`,
+    COMPLETE_ALL: "/tasks/complete-all",
+    READ_ALL: "/tasks/read-all",
+  },
+
   // Quản lý Đơn vị tính (Units
   DEVICE: {
     BASE: "/computer-audit",

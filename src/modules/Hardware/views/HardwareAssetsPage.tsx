@@ -20,7 +20,7 @@ export const HardwareAssetsPage: React.FC = () => {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState<string>("");
   const [pageIndex, setPageIndex] = useState<number>(1);
-  const [pageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedFilter, setSelectedFilter] = useState<string | number | null>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -232,6 +232,10 @@ export const HardwareAssetsPage: React.FC = () => {
         pageIndex={pageIndex}
         pageSize={pageSize}
         onPageChange={setPageIndex}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setPageIndex(1);
+        }}
         searchTerm={keyword}
         onSearchChange={(val) => {
           setKeyword(val);

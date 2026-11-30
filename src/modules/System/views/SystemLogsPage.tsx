@@ -16,7 +16,7 @@ export const SystemLogsPage: React.FC = () => {
   const [keyword, setKeyword] = useState<string>("");
   const [selectedFilter, setSelectedFilter] = useState<string | number | null>("all");
   const [pageIndex, setPageIndex] = useState<number>(1);
-  const [pageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [inspectingLog, setInspectingLog] = useState<AuditLogDto | null>(null);
@@ -204,8 +204,8 @@ export const SystemLogsPage: React.FC = () => {
     const initials = userName
       ? userName.slice(0, 2).toUpperCase()
       : userId
-      ? `U${userId}`
-      : "SYS";
+        ? `U${userId}`
+        : "SYS";
 
     return (
       <div className="flex items-center gap-2">
@@ -250,6 +250,10 @@ export const SystemLogsPage: React.FC = () => {
         pageIndex={pageIndex}
         pageSize={pageSize}
         onPageChange={setPageIndex}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setPageIndex(1);
+        }}
         searchTerm={keyword}
         onSearchChange={(val) => {
           setKeyword(val);
@@ -381,9 +385,8 @@ export const SystemLogsPage: React.FC = () => {
                       return (
                         <tr
                           key={log.id}
-                          className={`transition hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
-                            isSelected ? "bg-indigo-50/40 dark:bg-indigo-950/20" : ""
-                          }`}
+                          className={`transition hover:bg-gray-50 dark:hover:bg-gray-800/50 ${isSelected ? "bg-indigo-50/40 dark:bg-indigo-950/20" : ""
+                            }`}
                         >
                           {/* CHECKBOX */}
                           <td className="px-4 py-3.5">

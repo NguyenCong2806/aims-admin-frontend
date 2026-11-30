@@ -67,7 +67,7 @@ export const WorkstationInstalledSoftwarePage: React.FC = () => {
   const [selectedFilter, setSelectedFilter] = useState<string | number | null>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [pageIndex, setPageIndex] = useState<number>(1);
-  const [pageSize] = useState<number>(15);
+  const [pageSize, setPageSize] = useState<number>(15);
   const [selectedSoftwareNames, setSelectedSoftwareNames] = useState<Set<string>>(new Set());
 
   // Modal chi tiết phần mềm
@@ -296,6 +296,10 @@ export const WorkstationInstalledSoftwarePage: React.FC = () => {
         pageIndex={pageIndex}
         pageSize={pageSize}
         onPageChange={setPageIndex}
+        onPageSizeChange={(newSize) => {
+          setPageSize(newSize);
+          setPageIndex(1);
+        }}
         searchTerm={keyword}
         onSearchChange={(val) => {
           setKeyword(val);
