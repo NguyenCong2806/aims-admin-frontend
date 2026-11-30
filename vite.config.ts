@@ -31,45 +31,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       sourcemap: false, // Tắt source maps để không lộ cấu trúc mã nguồn khi F12 trên production
-      chunkSizeWarningLimit: 1500,
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes("node_modules")) {
-              if (
-                id.includes("react/") ||
-                id.includes("react-dom/") ||
-                id.includes("react-router/")
-              ) {
-                return "vendor-react";
-              }
-              if (id.includes("apexcharts") || id.includes("react-apexcharts")) {
-                return "vendor-charts";
-              }
-              if (id.includes("@fullcalendar")) {
-                return "vendor-calendar";
-              }
-              if (id.includes("xlsx")) {
-                return "vendor-excel";
-              }
-              if (id.includes("@react-jvectormap")) {
-                return "vendor-map";
-              }
-              if (id.includes("@tanstack/react-query")) {
-                return "vendor-query";
-              }
-              if (
-                id.includes("sweetalert2") ||
-                id.includes("flatpickr") ||
-                id.includes("swiper")
-              ) {
-                return "vendor-ui";
-              }
-              return "vendor";
-            }
-          },
-        },
-      },
+      chunkSizeWarningLimit: 3000,
     },
     esbuild: {
       drop: mode === "production" ? ["console", "debugger"] : [], // Tự động xóa sạch toàn bộ log debug trên production
