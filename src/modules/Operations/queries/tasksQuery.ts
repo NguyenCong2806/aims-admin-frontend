@@ -30,7 +30,7 @@ export function useTasksQuery(params?: TaskPaginationParams) {
  * Endpoint: GET /api/v1/tasks/unread-count VÀ GET /api/v1/tasks/pending-count
  */
 export function useTaskPendingCount(options?: { enabled?: boolean; fallbackCount?: number }) {
-  const fallback = options?.fallbackCount ?? 44;
+  const fallback = options?.fallbackCount ?? 0;
 
   return useQuery<number>({
     queryKey: taskKeys.pendingCount(),

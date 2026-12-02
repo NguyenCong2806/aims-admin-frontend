@@ -10,7 +10,6 @@ import {
   TaskType,
   formatRelativeTime,
 } from "../models/operations";
-import { INITIAL_ACTIONABLE_TASKS } from "../services/operationsMockData";
 import {
   useTasksQuery,
   useTaskPendingCount,
@@ -44,7 +43,7 @@ export default function ActionableTasksPage() {
   });
 
   // Hook lấy số lượng công việc chờ xử lý (pendingCount)
-  const { data: apiPendingCount } = useTaskPendingCount({ fallbackCount: 44 });
+  const { data: apiPendingCount } = useTaskPendingCount();
 
   // Invalidate tasks cache
   const invalidateTasks = useInvalidateTasks();
@@ -56,10 +55,10 @@ export default function ActionableTasksPage() {
   const completeAllMutation = useCompleteAllTasks();
 
   // Dữ liệu danh sách công việc
-  const rawItems = apiData?.items && apiData.items.length > 0 ? apiData.items : INITIAL_ACTIONABLE_TASKS;
+  const rawItems = apiData?.items ?? [];
 
-  const totalCount = apiData?.totalCount ?? 44;
-  const pendingCount = apiPendingCount ?? apiData?.pendingCount ?? 44;
+  const totalCount = apiData?.totalCount ?? 0;
+  const pendingCount = apiPendingCount ?? apiData?.pendingCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   // Thống kê nhanh KPI

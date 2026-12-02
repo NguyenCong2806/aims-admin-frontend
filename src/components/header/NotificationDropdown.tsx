@@ -21,59 +21,6 @@ export interface NotificationItem {
   priority?: "urgent" | "normal" | "info";
 }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "notif-disk-1",
-    type: "disk",
-    title: "Cảnh báo ổ cứng sắp đầy (96%)",
-    message: "Máy trạm [WS-DESIGN-03] - Ổ C: chỉ còn 3.8 GB trống / 128 GB. Cần dọn dẹp gấp để tránh treo máy.",
-    timestamp: "10 phút trước",
-    link: "/giam-sat-may-tram",
-    isRead: false,
-    priority: "urgent",
-  },
-  {
-    id: "notif-ram-1",
-    type: "ram",
-    title: "Cảnh báo RAM quá tải (>90%)",
-    message: "Máy chủ [SRV-APP-PROD] sử dụng 15.2 / 16 GB RAM (95%) duy trì liên tục trên 20 phút.",
-    timestamp: "25 phút trước",
-    link: "/giam-sat-may-tram",
-    isRead: false,
-    priority: "urgent",
-  },
-  {
-    id: "notif-sec-1",
-    type: "security",
-    title: "Phát hiện phần mềm chưa cấp phép",
-    message: "Máy trạm [WS-DEV-09] vừa cài đặt phần mềm lạ (uTorrent Client) không thuộc danh mục cho phép.",
-    timestamp: "1 giờ trước",
-    link: "/giam-sat-may-tram/phan-mem",
-    isRead: false,
-    priority: "urgent",
-  },
-  {
-    id: "notif-agent-1",
-    type: "alert",
-    title: "Mất tín hiệu Agent giám sát",
-    message: "Máy trạm [WS-ACCOUNT-05] không gửi tín hiệu Telemetry trong hơn 48 giờ qua.",
-    timestamp: "3 giờ trước",
-    link: "/giam-sat-may-tram",
-    isRead: true,
-    priority: "normal",
-  },
-  {
-    id: "notif-sys-1",
-    type: "system",
-    title: "Tài nguyên CPU đã khôi phục ổn định",
-    message: "Mức tải CPU trên máy chủ [SRV-DATABASE] đã hạ nhiệt an toàn về mức 16% (dưới ngưỡng cảnh báo).",
-    timestamp: "Hôm qua",
-    link: "/giam-sat-may-tram",
-    isRead: true,
-    priority: "normal",
-  },
-];
-
 export default function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "unread" | "alert">("all");
@@ -82,7 +29,7 @@ export default function NotificationDropdown() {
   const navigate = useNavigate();
 
   // Gọi API phân trang lấy 10 thông báo mới nhất (GET /api/v1/notifications?page=1&pagesize=10)
-  const { data: apiData } = useNotificationsQuery({ page: 1, pagesize: 10 });
+  const { data: apiData, isLoading } = useNotificationsQuery({ page: 1, pagesize: 10 });
 
   // Lấy unread-count thời gian thực từ API (GET /api/v1/notifications/unread-count)
   const { data: apiUnreadCount } = useNotificationUnreadCount();
@@ -93,41 +40,32 @@ export default function NotificationDropdown() {
   // Mutation đánh dấu tất cả thông báo là đã đọc (PUT /api/v1/notifications/read-all)
   const markAllReadMutation = useMarkAllNotificationsAsRead();
 
-  // Chuyển đổi dữ liệu từ API hoặc fallback
+  // Chuyển đổi dữ liệu từ API
   const notifications: NotificationItem[] = useMemo(() => {
-    if (apiData?.items && apiData.items.length > 0) {
-      return apiData.items.map((item: SystemNotification) => {
-        const idKey = String(item.id);
-        const isRead = hasMarkedAllRead
-          ? true
-          : readOverrides[idKey] !== undefined
-          ? readOverrides[idKey]
-          : (item.isRead ?? item.is_read ?? false);
+    if (!apiData?.items) return [];
 
-        return {
-          id: idKey,
-          title: item.title,
-          message: item.content || "",
-          timestamp: formatRelativeTime(item.createdAt || item.created_at),
-          type: item.type as NotificationItem["type"],
-          link: item.actionUrl || item.action_url || "/giam-sat-may-tram",
-          isRead,
-          priority: item.type === "disk" || item.type === "ram" ? "urgent" : "normal",
-        };
-      });
-    }
-
-    return INITIAL_NOTIFICATIONS.map((item) => {
+    return apiData.items.map((item: SystemNotification) => {
+      const idKey = String(item.id);
       const isRead = hasMarkedAllRead
         ? true
-        : readOverrides[item.id] !== undefined
-        ? readOverrides[item.id]
-        : item.isRead;
-      return { ...item, isRead };
+        : readOverrides[idKey] !== undefined
+        ? readOverrides[idKey]
+        : (item.isRead ?? item.is_read ?? false);
+
+      return {
+        id: idKey,
+        title: item.title,
+        message: item.content || "",
+        timestamp: formatRelativeTime(item.createdAt || item.created_at),
+        type: item.type as NotificationItem["type"],
+        link: item.actionUrl || item.action_url || "/giam-sat-may-tram",
+        isRead,
+        priority: item.type === "disk" || item.type === "ram" ? "urgent" : "normal",
+      };
     });
   }, [apiData?.items, readOverrides, hasMarkedAllRead]);
 
-  // Tính số lượng chưa đọc (ưu tiên unreadCount từ API, ví dụ 44)
+  // Tính số lượng chưa đọc (ưu tiên unreadCount từ API)
   const unreadCount = useMemo(() => {
     if (hasMarkedAllRead) return 0;
     const baseCount = apiData?.unreadCount ?? apiUnreadCount ?? notifications.filter((n) => !n.isRead).length;
@@ -346,7 +284,11 @@ export default function NotificationDropdown() {
 
         {/* Danh sách Thông Báo (Scrollable) */}
         <div className="max-h-[340px] overflow-y-auto divide-y divide-gray-50 dark:divide-gray-800/60">
-          {filteredNotifications.length === 0 ? (
+          {isLoading && filteredNotifications.length === 0 ? (
+            <div className="py-10 text-center text-xs text-gray-400">
+              Đang tải thông báo...
+            </div>
+          ) : filteredNotifications.length === 0 ? (
             <div className="py-10 flex flex-col items-center justify-center text-center px-4">
               <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400 mb-2">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

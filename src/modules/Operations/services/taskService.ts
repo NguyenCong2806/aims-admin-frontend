@@ -6,7 +6,6 @@ import {
   TaskApiResponse,
   normalizeTask,
 } from "../models/operations";
-import { INITIAL_ACTIONABLE_TASKS } from "./operationsMockData";
 
 export interface TaskCountApiResponse {
   data?: {
@@ -74,17 +73,8 @@ export const taskService = {
 
       return { totalCount: 0, pendingCount: 0, items: [] };
     } catch (error) {
-      console.warn("Lỗi khi tải danh sách công việc từ API tasks/paged (dùng fallback):", error);
-      const filter = params?.filter?.toString().toLowerCase() || "pending";
-      let filtered = [...INITIAL_ACTIONABLE_TASKS];
-      if (filter !== "all") {
-        filtered = filtered.filter((t) => t.status.toLowerCase() === filter);
-      }
-      return {
-        totalCount: 44,
-        pendingCount: 44,
-        items: filtered.slice(0, params?.pageSize ?? 10),
-      };
+      console.warn("Lỗi khi tải danh sách công việc từ API tasks/paged:", error);
+      throw error;
     }
   },
 
@@ -134,11 +124,11 @@ export const taskService = {
           const paged = await this.getTasksPaged({ page: 1, pageSize: 1, filter: "pending" });
           return paged.pendingCount;
         } catch {
-          return 44; // Fallback an toàn
+          return 0;
         }
       }
     }
-    return 44;
+    return 0;
   },
 
   /**
@@ -160,8 +150,8 @@ export const taskService = {
         );
         return fallbackRes.data?.isSuccess ?? true;
       } catch (error) {
-        console.warn(`Lỗi khi gọi API hoàn thành task ${id}:`, error);
-        return true; // Cho phép giao diện cập nhật optimistic
+        console.error(`Lỗi khi gọi API hoàn thành task ${id}:`, error);
+        throw error;
       }
     }
   },
@@ -185,8 +175,8 @@ export const taskService = {
         );
         return fallbackRes.data?.isSuccess ?? true;
       } catch (error) {
-        console.warn("Lỗi khi gọi API hoàn thành tất cả tasks:", error);
-        return true; // Optimistic fallback
+        console.error("Lỗi khi gọi API hoàn thành tất cả tasks:", error);
+        throw error;
       }
     }
   },

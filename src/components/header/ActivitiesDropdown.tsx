@@ -8,7 +8,6 @@ import {
   useCompleteAllTasks,
   ActionableTask,
   formatRelativeTime,
-  INITIAL_ACTIONABLE_TASKS,
 } from "../../modules/Operations";
 
 export default function ActivitiesDropdown() {
@@ -23,8 +22,8 @@ export default function ActivitiesDropdown() {
     filter: activeFilter,
   });
 
-  // Lấy số lượng công việc chờ (pendingCount) từ API / fallback 44
-  const { data: apiPendingCount } = useTaskPendingCount({ fallbackCount: 44 });
+  // Lấy số lượng công việc chờ (pendingCount) từ API
+  const { data: apiPendingCount } = useTaskPendingCount();
 
   // Mutation hoàn tất tất cả công việc: PUT /api/v1/tasks/read-all
   const completeAllMutation = useCompleteAllTasks();
@@ -39,16 +38,13 @@ export default function ActivitiesDropdown() {
   };
 
   const pendingCount = useMemo(() => {
-    if (typeof apiPendingCount === "number" && apiPendingCount > 0) return apiPendingCount;
+    if (typeof apiPendingCount === "number") return apiPendingCount;
     if (apiData?.pendingCount !== undefined) return apiData.pendingCount;
-    return 44;
+    return 0;
   }, [apiPendingCount, apiData]);
 
   const tasks: ActionableTask[] = useMemo(() => {
-    if (apiData?.items && apiData.items.length > 0) {
-      return apiData.items;
-    }
-    return INITIAL_ACTIONABLE_TASKS;
+    return apiData?.items ?? [];
   }, [apiData]);
 
   const toggleDropdown = () => {

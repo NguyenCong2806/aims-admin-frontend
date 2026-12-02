@@ -21,7 +21,7 @@ export default function AppLauncherHome() {
   const { hasPermission } = useAuth();
   const { searchTerm, clearSearch } = useSearch();
   const { data: unreadCount } = useNotificationUnreadCount();
-  const { data: pendingTaskCount } = useTaskPendingCount({ fallbackCount: 44 });
+  const { data: pendingTaskCount } = useTaskPendingCount();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const appModules: AppModule[] = [

@@ -8,7 +8,6 @@ import {
   NotificationType,
   formatRelativeTime,
 } from "../models/operations";
-import { INITIAL_NOTIFICATIONS } from "../services/operationsMockData";
 import {
   useNotificationsQuery,
   useNotificationUnreadCount,
@@ -48,12 +47,9 @@ export default function NotificationsPage() {
   // Mutation đánh dấu tất cả thông báo đã đọc: PUT /api/v1/notifications/read-all
   const markAllReadMutation = useMarkAllNotificationsAsRead();
 
-  // Dữ liệu thô từ API hoặc fallback mock data
+  // Dữ liệu thô từ API
   const rawItems = useMemo(() => {
-    if (apiData?.items && apiData.items.length > 0) {
-      return apiData.items;
-    }
-    return INITIAL_NOTIFICATIONS;
+    return apiData?.items ?? [];
   }, [apiData?.items]);
 
   // Danh sách bản ghi trang hiện tại đã áp dụng optimistic update
@@ -76,8 +72,8 @@ export default function NotificationsPage() {
       });
   }, [rawItems, deletedIds, readOverrides, hasMarkedAllRead]);
 
-  // Tổng số lượng bản ghi toàn hệ thống (ví dụ: 44 từ API)
-  const totalCount = apiData?.totalCount ?? INITIAL_NOTIFICATIONS.length;
+  // Tổng số lượng bản ghi toàn hệ thống
+  const totalCount = apiData?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   // Số lượng thông báo chưa đọc (ví dụ: 44 từ API)
